@@ -7,7 +7,7 @@
 
 ## 🛠️ Стек технологий
 - **Frontend:** HTML5, CSS3 (CSS Variables, Flexbox, Grid), JavaScript (ES6+)
-- **Фреймворки/Библиотеки:** Bootstrap 5, Bootstrap Icons
+- **Фреймворки/Библиотеки:** Bootstrap 5, Bootstrap Icons, Chart.js
 - **Шрифты:** Science Gothic (Google Fonts)
 - **Инструменты:** Git, GitHub, VS Code
 
@@ -17,7 +17,7 @@
 - ✅ Плавная прокрутка к якорным ссылкам (Smooth Scroll)
 - ✅ Анимация появления карточек при скролле
 - ✅ Структурированная архитектура проекта (разделение HTML, CSS, JS)
-- ✅ Парсер цент
+- ✅ Парсер цен
 
 ## 🚀 Планы по развитию (Roadmap)
 - [ ] Подключение backend-части на PHP 7.4+ для обработки форм бронирования
