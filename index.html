@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LiCar — Аренда автомобилей</title>
-    
+
     <!-- Подключение внешних стилей -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
     <!-- ШАПКА -->
@@ -51,7 +53,7 @@
                 <div class="col-lg-6">
                     <div class="booking-form">
                         <h3 class="mb-4" style="font-weight: 700;">Быстрое бронирование</h3>
-                        <form id="bookingForm" action="#" method="POST">
+                        <form id="bookingForm" action="php/booking.php" method="POST">
                             <div class="mb-3">
                                 <label class="form-label-custom" for="location">Место получения</label>
                                 <input type="text" id="location" name="location" class="form-control-custom"
@@ -61,7 +63,8 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label-custom" for="startDate">Дата начала</label>
-                                    <input type="date" id="startDate" name="startDate" class="form-control-custom" required>
+                                    <input type="date" id="startDate" name="startDate" class="form-control-custom"
+                                        required>
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label-custom" for="endDate">Дата окончания</label>
@@ -82,14 +85,14 @@
                             <div class="mb-3">
                                 <label class="form-label-custom" for="email">Email</label>
                                 <input type="email" id="email" name="email" class="form-control-custom"
-                                    placeholder="example@mail.ru" required
-                                    title="Введите корректный email (например, example@mail.ru)">
+                                    placeholder="example@mail.ru" required title="Введите корректный email">
                             </div>
                             <div class="mb-4">
                                 <label class="form-label-custom" for="phone">Телефон</label>
                                 <input type="tel" id="phone" name="phone" class="form-control-custom"
                                     placeholder="+7 (999) 123-45-67" required
-                                    pattern="^\+7\s?\(?\d{3}\)?\s?\d{3}-?\d{2}-?\d{2}$" title="Формат: +7 (999) 123-45-67">
+                                    pattern="^\+7\s?\(?\d{3}\)?\s?\d{3}-?\d{2}-?\d{2}$"
+                                    title="Формат: +7 (999) 123-45-67">
                             </div>
                             <button type="submit" class="btn btn-primary-custom w-100">
                                 Найти автомобиль <i class="bi bi-search ms-2"></i>
@@ -285,7 +288,8 @@
                     <div class="text-center">
                         <div class="step-number mx-auto">2</div>
                         <h3 style="font-weight: 700; margin-bottom: 10px;">Оформи заявку</h3>
-                        <p style="color: var(--color-text-muted);">Заполни короткую форму и получи подтверждение за 5 минут</p>
+                        <p style="color: var(--color-text-muted);">Заполни короткую форму и получи подтверждение за 5
+                            минут</p>
                     </div>
                 </div>
                 <div class="col-md-4">
@@ -355,7 +359,8 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    
+
     <script src="js/script.js"></script>
 </body>
+
 </html>

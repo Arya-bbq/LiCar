@@ -26,16 +26,6 @@ document.querySelectorAll('.car-card, .feature-card').forEach(card => {
     observer.observe(card);
 });
 
-// Обработка кнопок "Забронировать" (заглушка)
-document.querySelectorAll('.btn-primary-custom').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-        if (this.textContent.includes('Забронировать')) {
-            e.preventDefault();
-            alert('Форма бронирования будет доступна после подключения серверной части!');
-        }
-    });
-});
-
 //установка минимальной даты (сегодня) для полей дат
 const today = new Date().toISOString().split('T')[0];
 const startDateInput = document.getElementById('startDate');
