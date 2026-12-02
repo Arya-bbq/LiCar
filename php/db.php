@@ -1,25 +1,32 @@
 <?php
-// подключения к БД
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'licar_db');
-define('DB_USER', 'root');
-define('DB_PASS', '');
-define('DB_CHARSET', 'utf8mb4');
+/**
+ * Подключение к SQLite базе данных
+ * Файл БД хранится в папке data/ внутри проекта
+ */
 
-// DSN (Data Source Name) для PDO
-$dsn = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=" . DB_CHARSET;
+// Путь к файлу базы данных
+$dbPath = __DIR__ . '/../data/licar.db';
 
-// Опции PDO
+// Создаём папку data, если её нет
+if (!is_dir(__DIR__ . '/../data')) {
+    mkdir(__DIR__ . '/../data', 0755, true);
+}
+
+// Опции PDO для SQLite
 $options = [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    PDO::ATTR_EMULATE_PREPARES   => false,
 ];
 
 try {
-    $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+    // Подключение к SQLite (файл создастся автоматически)
+    $pdo = new PDO('sqlite:' . $dbPath, null, null, $options);
+    
+    // Включаем поддержку внешних ключей
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    
 } catch (PDOException $e) {
-    error_log("Ошибка подключения к БД: " . $e->getMessage());
+    error_log("Ошибка подключения к SQLite: " . $e->getMessage());
     die("Ошибка подключения к базе данных. Попробуйте позже.");
 }
 ?>

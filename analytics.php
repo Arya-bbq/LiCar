@@ -8,32 +8,112 @@
 require_once 'php/db.php';
 
 // ============================================================
-// БЛОК 1: ИМИТАЦИЯ ДАННЫХ ИЗ БАЗЫ ДАННЫХ
+// БЛОК 1: ПОЛУЧЕНИЕ ДАННЫХ ИЗ SQLITE (с fallback на демо)
 // ============================================================
 
-// Исторические данные бронирований по месяцам (имитация выборки из БД)
-$bookingsHistory = [
+// Демо-данные (используются, если БД пуста)
+$demoBookingsHistory = [
     'Янв' => 45, 'Фев' => 52, 'Мар' => 68, 'Апр' => 74,
     'Май' => 89, 'Июн' => 102, 'Июл' => 118, 'Авг' => 115,
     'Сен' => 95, 'Окт' => 82, 'Ноя' => 71, 'Дек' => 63
 ];
-
-// Распределение бронирований по классам автомобилей
-$bookingsByClass = [
-    'Эконом' => 35,
-    'Комфорт' => 28,
-    'Бизнес' => 18,
-    'Премиум' => 12,
-    'Внедорожник' => 15,
-    'Электро' => 10
+$demoBookingsByClass = [
+    'Эконом' => 35, 'Комфорт' => 28, 'Бизнес' => 18,
+    'Премиум' => 12, 'Внедорожник' => 15, 'Электро' => 10
 ];
-
-// Доходы по месяцам (в тыс. рублей)
-$revenueHistory = [
+$demoRevenueHistory = [
     'Янв' => 450, 'Фев' => 520, 'Мар' => 680, 'Апр' => 740,
     'Май' => 890, 'Июн' => 1020, 'Июл' => 1180, 'Авг' => 1150,
     'Сен' => 950, 'Окт' => 820, 'Ноя' => 710, 'Дек' => 630
 ];
+
+$bookingsHistory = $demoBookingsHistory;
+$bookingsByClass = $demoBookingsByClass;
+$revenueHistory = $demoRevenueHistory;
+$dataSource = 'demo';
+
+// Маппинг месяцев для SQLite (strftime возвращает англ. сокращения)
+$monthMap = [
+    'Jan' => 'Янв', 'Feb' => 'Фев', 'Mar' => 'Мар', 'Apr' => 'Апр',
+    'May' => 'Май', 'Jun' => 'Июн', 'Jul' => 'Июл', 'Aug' => 'Авг',
+    'Sep' => 'Сен', 'Oct' => 'Окт', 'Nov' => 'Ноя', 'Dec' => 'Дек'
+];
+
+// Маппинг классов
+$classMap = [
+    'economy' => 'Эконом', 'comfort' => 'Комфорт', 'business' => 'Бизнес',
+    'premium' => 'Премиум', 'suv' => 'Внедорожник', 'electric' => 'Электро'
+];
+
+// Цены по классам для расчёта дохода
+$priceMap = [
+    'economy' => 2500, 'comfort' => 4500, 'business' => 8000,
+    'premium' => 15000, 'suv' => 12000, 'electric' => 10000
+];
+
+try {
+    // Проверяем, есть ли данные в БД
+    $count = $pdo->query("SELECT COUNT(*) FROM bookings")->fetchColumn();
+    
+    if ($count > 0) {
+        // SQL для SQLite: группировка по месяцам с расчётом дохода
+        // В SQLite нет DATE_FORMAT, используем strftime
+        $sqlByMonth = "SELECT 
+            strftime('%m', created_at) as month_num,
+            COUNT(*) as cnt,
+            SUM(CASE car_class 
+                WHEN 'economy' THEN 2500 
+                WHEN 'comfort' THEN 4500 
+                WHEN 'business' THEN 8000 
+                WHEN 'premium' THEN 15000 
+                WHEN 'suv' THEN 12000 
+                WHEN 'electric' THEN 10000
+                ELSE 5000 END) as revenue
+            FROM bookings 
+            GROUP BY month_num 
+            ORDER BY month_num";
+        
+        $stmt = $pdo->query($sqlByMonth);
+        $rows = $stmt->fetchAll();
+        
+        if (!empty($rows)) {
+            // Сбрасываем демо-данные и заполняем реальными
+            $bookingsHistory = [];
+            $revenueHistory = [];
+            
+            foreach ($rows as $row) {
+                $monthNum = $row['month_num'];
+                // Преобразуем номер месяца в русское название
+                $monthNames = ['01'=>'Янв','02'=>'Фев','03'=>'Мар','04'=>'Апр',
+                              '05'=>'Май','06'=>'Июн','07'=>'Июл','08'=>'Авг',
+                              '09'=>'Сен','10'=>'Окт','11'=>'Ноя','12'=>'Дек'];
+                $monthName = $monthNames[$monthNum] ?? $monthNum;
+                $bookingsHistory[$monthName] = (int)$row['cnt'];
+                $revenueHistory[$monthName] = (int)($row['revenue'] / 1000);
+            }
+            $dataSource = 'sqlite';
+        }
+        
+        // Распределение по классам
+        $sqlByClass = "SELECT car_class, COUNT(*) as cnt 
+                       FROM bookings 
+                       GROUP BY car_class";
+        $stmt = $pdo->query($sqlByClass);
+        $classRows = $stmt->fetchAll();
+        
+        if (!empty($classRows)) {
+            $bookingsByClass = [];
+            foreach ($classRows as $row) {
+                $name = $classMap[$row['car_class']] ?? $row['car_class'];
+                $bookingsByClass[$name] = (int)$row['cnt'];
+            }
+        }
+    }
+} catch (PDOException $e) {
+    error_log("Analytics query failed: " . $e->getMessage());
+}
+
+$dataSourceLabel = $dataSource === 'sqlite' ? 'SQLite (реальные данные)' : 'Демо-данные';
 
 // ============================================================
 // БЛОК 2: ПАРСЕР РЫНОЧНЫХ ДАННЫХ (имитация парсинга API)

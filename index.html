@@ -56,15 +56,13 @@
                         <form id="bookingForm" action="php/booking.php" method="POST">
                             <div class="mb-3">
                                 <label class="form-label-custom" for="location">Место получения</label>
-                                <input type="text" id="location" name="location" class="form-control-custom"
-                                    placeholder="Москва, аэропорт Шереметьево" required minlength="3"
-                                    title="Укажите место получения (минимум 3 символа)">
+                                <input type="text" id="location" name="location" class="form-control-custom" 
+                                    placeholder="Москва, аэропорт Шереметьево" required minlength="3">
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label-custom" for="startDate">Дата начала</label>
-                                    <input type="date" id="startDate" name="startDate" class="form-control-custom"
-                                        required>
+                                    <input type="date" id="startDate" name="startDate" class="form-control-custom" required>
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label-custom" for="endDate">Дата окончания</label>
@@ -84,12 +82,12 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label-custom" for="email">Email</label>
-                                <input type="email" id="email" name="email" class="form-control-custom"
-                                    placeholder="example@mail.ru" required title="Введите корректный email">
+                                <input type="email" id="email" name="email" class="form-control-custom" 
+                                    placeholder="example@mail.ru" required>
                             </div>
                             <div class="mb-4">
                                 <label class="form-label-custom" for="phone">Телефон</label>
-                                <input type="tel" id="phone" name="phone" class="form-control-custom"
+                                <input type="tel" id="phone" name="phone" class="form-control-custom" 
                                     placeholder="+7 (999) 123-45-67" required
                                     pattern="^\+7\s?\(?\d{3}\)?\s?\d{3}-?\d{2}-?\d{2}$"
                                     title="Формат: +7 (999) 123-45-67">
