@@ -51,7 +51,7 @@ if (!empty($errors)) {
     exit;
 }
 
-// Сохраняем в БД
+// Сохраняем в БД (SQLite использует datetime('now','localtime') вместо NOW())
 try {
     $sql = "INSERT INTO bookings (location, start_date, end_date, car_class, email, phone, status, created_at) 
             VALUES (:location, :start_date, :end_date, :car_class, :email, :phone, 'pending', datetime('now','localtime'))";

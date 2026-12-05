@@ -15,7 +15,7 @@
 }
 
 /* БАЗОВЫЕ СТИЛИ */
- * {
+* {
     font-family: 'Science Gothic', sans-serif;
 }
 
@@ -372,4 +372,163 @@ body {
     .section-title {
         font-size: 32px;
     }
+}
+
+/* ===== СТИЛИ ДЛЯ ДАШБОРДА АНАЛИТИКИ ===== */
+.analytics-header {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.2) 0%, rgba(245, 158, 11, 0.1) 100%);
+    padding: 120px 0 60px;
+    border-bottom: 1px solid rgba(245, 245, 245, 0.08);
+}
+
+.kpi-card {
+    background-color: var(--color-surface);
+    border-radius: 20px;
+    padding: 25px;
+    border: 1px solid rgba(245, 245, 245, 0.08);
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.kpi-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--color-accent);
+}
+
+.kpi-icon {
+    width: 50px;
+    height: 50px;
+    background: var(--gradient-primary);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+    margin-bottom: 15px;
+}
+
+.kpi-value {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--color-text);
+    margin-bottom: 5px;
+}
+
+.kpi-label {
+    color: var(--color-text-muted);
+    font-size: 14px;
+}
+
+.kpi-trend {
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 10px;
+}
+
+.chart-card {
+    background-color: var(--color-surface);
+    border-radius: 20px;
+    padding: 30px;
+    border: 1px solid rgba(245, 245, 245, 0.08);
+    margin-bottom: 30px;
+}
+
+.chart-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--color-text);
+}
+
+.prediction-block {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.prediction-title {
+    font-size: 24px;
+    font-weight: 900;
+    margin-bottom: 15px;
+    color: var(--color-accent);
+}
+
+.price-our {
+    color: var(--color-accent);
+    font-weight: 700;
+}
+
+.price-market {
+    color: var(--color-text-muted);
+}
+
+.trend-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.trend-up { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+.trend-down { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+.trend-stable { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+
+.nav-back {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.nav-back:hover {
+    color: var(--color-accent);
+}
+
+/* Стили для статистического анализа */
+.stat-block {
+    background: rgba(245, 245, 245, 0.03);
+    border-radius: 15px;
+    padding: 20px;
+    border: 1px solid rgba(245, 245, 245, 0.08);
+    height: 100%;
+}
+
+.stat-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 15px;
+    color: var(--color-accent);
+}
+
+.anomaly-item {
+    padding: 10px 15px;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid #ef4444;
+    border-radius: 10px;
+    display: inline-block;
+    margin: 5px;
+}
+
+.season-peak {
+    padding: 15px;
+    background: rgba(34, 197, 94, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.season-low {
+    padding: 15px;
+    background: rgba(239, 68, 68, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.season-normal {
+    padding: 15px;
+    background: rgba(163, 163, 163, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(163, 163, 163, 0.3);
 }
