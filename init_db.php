@@ -11,15 +11,15 @@ echo "<h1>🚀 Инициализация базы данных LiCar</h1>";
 try {
     // Таблица бронирований
     $pdo->exec("CREATE TABLE IF NOT EXISTS bookings (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        location TEXT NOT NULL,
-        start_date TEXT NOT NULL,
-        end_date TEXT NOT NULL,
-        car_class TEXT NOT NULL CHECK(car_class IN ('economy','comfort','business','premium','suv')),
-        email TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        status TEXT DEFAULT 'pending' CHECK(status IN ('pending','confirmed','cancelled')),
-        created_at TEXT DEFAULT (datetime('now','localtime'))
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    location TEXT NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL,
+    car_class TEXT NOT NULL CHECK(car_class IN ('economy','comfort','business','premium','suv','electric')),
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','confirmed','cancelled')),
+    created_at TEXT DEFAULT (datetime('now','localtime'))
     )");
     echo "✅ Таблица <b>bookings</b> создана<br>";
 

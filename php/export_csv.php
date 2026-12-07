@@ -7,6 +7,15 @@
 
 require_once 'db.php';
 
+try {
+    require_once 'db.php';
+} catch (Throwable $e) {
+    error_log("CSV export DB error: " . $e->getMessage());
+    header('HTTP/1.1 500 Internal Server Error');
+    echo "Ошибка подключения к базе данных";
+    exit;
+}
+
 // Заголовки CSV-файла
 $headers = [
     'Класс автомобиля',
