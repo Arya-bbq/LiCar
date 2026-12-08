@@ -35,6 +35,11 @@
         </div>
     </nav>
 
+    <!-- БАННЕР РЕЗУЛЬТАТА БРОНИРОВАНИЯ (сразу под навбаром) -->
+    <div id="bookingAlert" class="container" style="display: none;">
+        <div id="bookingAlertContent" class="alert" role="alert"></div>
+    </div>
+
     <!-- HERO -->
     <section class="hero" id="booking">
         <div class="container">
@@ -56,7 +61,7 @@
                         <form id="bookingForm" action="php/booking.php" method="POST">
                             <div class="mb-3">
                                 <label class="form-label-custom" for="location">Место получения</label>
-                                <input type="text" id="location" name="location" class="form-control-custom" 
+                                <input type="text" id="location" name="location" class="form-control-custom"
                                     placeholder="Москва, аэропорт Шереметьево" required minlength="3">
                             </div>
                             <div class="row">
@@ -83,12 +88,12 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label-custom" for="email">Email</label>
-                                <input type="email" id="email" name="email" class="form-control-custom" 
+                                <input type="email" id="email" name="email" class="form-control-custom"
                                     placeholder="example@mail.ru" required>
                             </div>
                             <div class="mb-4">
                                 <label class="form-label-custom" for="phone">Телефон</label>
-                                <input type="tel" id="phone" name="phone" class="form-control-custom" 
+                                <input type="tel" id="phone" name="phone" class="form-control-custom"
                                     placeholder="+7 (999) 123-45-67" required
                                     pattern="^\+7\s?\(?\d{3}\)?\s?\d{3}-?\d{2}-?\d{2}$"
                                     title="Формат: +7 (999) 123-45-67">
@@ -108,7 +113,6 @@
         <div class="container">
             <h2 class="section-title">Наш <span>автопарк</span></h2>
             <div class="row g-4">
-                <!-- Карточка 1 -->
                 <div class="col-md-6 col-lg-4">
                     <div class="car-card">
                         <div class="car-image">
@@ -127,7 +131,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- Карточка 2 -->
                 <div class="col-md-6 col-lg-4">
                     <div class="car-card">
                         <div class="car-image">
@@ -146,7 +149,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- Карточка 3 -->
                 <div class="col-md-6 col-lg-4">
                     <div class="car-card">
                         <div class="car-image">
@@ -165,7 +167,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- Карточка 4 -->
                 <div class="col-md-6 col-lg-4">
                     <div class="car-card">
                         <div class="car-image">
@@ -184,7 +185,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- Карточка 5 -->
                 <div class="col-md-6 col-lg-4">
                     <div class="car-card">
                         <div class="car-image">
@@ -203,7 +203,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- Карточка 6 -->
                 <div class="col-md-6 col-lg-4">
                     <div class="car-card">
                         <div class="car-image">
@@ -358,10 +357,6 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-    <div id="bookingAlert" class="container mt-3" style="display:none;">
-        <div id="bookingAlertContent" class="alert" role="alert"></div>
-    </div>
     <script src="js/script.js"></script>
 </body>
 
