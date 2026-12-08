@@ -611,7 +611,7 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
     <footer class="footer">
         <div class="container">
             <div class="copyright">
-                © 2026 НОРО. Дашборд аналитики LiCar.
+                © <?= date('Y') ?> . Дашборд аналитики LiCar.
             </div>
         </div>
     </footer>

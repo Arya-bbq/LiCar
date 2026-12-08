@@ -116,3 +116,7 @@ if (bookingForm) {
         }, 10000);
     });
 }
+
+// ✅ Актуальный год в копирайте
+const yearEl = document.getElementById('copyrightYear');
+if (yearEl) yearEl.textContent = new Date().getFullYear();
