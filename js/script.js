@@ -95,3 +95,24 @@ if (startDateInput && endDateInput) {
         window.history.replaceState({}, '', window.location.pathname);
     }
 })();
+
+// Защита от двойной отправки формы бронирования
+const bookingForm = document.getElementById('bookingForm');
+if (bookingForm) {
+    bookingForm.addEventListener('submit', function () {
+        const btn = this.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.dataset.originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Отправка...';
+        }
+        // На случай, если сервер вернёт ошибку и мы на той же странице — восстановим через 10 сек
+        setTimeout(() => {
+            const btn2 = document.querySelector('#bookingForm button[type="submit"]');
+            if (btn2 && btn2.disabled && btn2.dataset.originalText) {
+                btn2.disabled = false;
+                btn2.innerHTML = btn2.dataset.originalText;
+            }
+        }, 10000);
+    });
+}
