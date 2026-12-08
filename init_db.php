@@ -4,22 +4,22 @@
  * Запускается ОДИН РАЗ при первом развёртывании
  */
 
-require_once 'php/db.php';
+require_once __DIR__ . '/php/db.php';
 
 echo "<h1>🚀 Инициализация базы данных LiCar</h1>";
 
 try {
     // Таблица бронирований
     $pdo->exec("CREATE TABLE IF NOT EXISTS bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    location TEXT NOT NULL,
-    start_date TEXT NOT NULL,
-    end_date TEXT NOT NULL,
-    car_class TEXT NOT NULL CHECK(car_class IN ('economy','comfort','business','premium','suv','electric')),
-    email TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    status TEXT DEFAULT 'pending' CHECK(status IN ('pending','confirmed','cancelled')),
-    created_at TEXT DEFAULT (datetime('now','localtime'))
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        location TEXT NOT NULL,
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        car_class TEXT NOT NULL CHECK(car_class IN ('economy','comfort','business','premium','suv','electric')),
+        email TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        status TEXT DEFAULT 'pending' CHECK(status IN ('pending','confirmed','cancelled')),
+        created_at TEXT DEFAULT (datetime('now','localtime'))
     )");
     echo "✅ Таблица <b>bookings</b> создана<br>";
 
@@ -56,7 +56,7 @@ try {
 
     // Проверяем, есть ли данные
     $count = $pdo->query("SELECT COUNT(*) FROM cars")->fetchColumn();
-    
+
     if ($count == 0) {
         // Тестовые автомобили
         $cars = [
@@ -67,7 +67,7 @@ try {
             ['Toyota Land Cruiser', 'suv', 'Автомат', 'Дизель', 7, 12000],
             ['Tesla Model 3', 'electric', 'Автомат', 'Электро', 5, 10000],
         ];
-        
+
         $stmt = $pdo->prepare("INSERT INTO cars (name, class, transmission, fuel_type, seats, price_per_day) VALUES (?, ?, ?, ?, ?, ?)");
         foreach ($cars as $car) {
             $stmt->execute($car);
@@ -76,14 +76,14 @@ try {
 
         // Тестовые бронирования
         $bookings = [
-            ['Москва, Шереметьево', '2026-01-15', '2026-01-20', 'economy', 'test1@mail.ru', '+79991112233', 'confirmed', '2026-01-10 12:00:00'],
-            ['СПб, Пулково', '2026-02-01', '2026-02-10', 'comfort', 'test2@mail.ru', '+79992223344', 'confirmed', '2026-01-25 12:00:00'],
-            ['Москва, Казанский', '2026-03-05', '2026-03-15', 'business', 'test3@mail.ru', '+79993334455', 'pending', '2026-03-01 12:00:00'],
-            ['Сочи, Аэропорт', '2026-04-10', '2026-04-20', 'premium', 'test4@mail.ru', '+79994445566', 'confirmed', '2026-04-05 12:00:00'],
-            ['Москва, Домодедово', '2026-05-15', '2026-05-25', 'suv', 'test5@mail.ru', '+79995556677', 'confirmed', '2026-05-10 12:00:00'],
-            ['Казань, Центр', '2026-06-01', '2026-06-10', 'economy', 'test6@mail.ru', '+79996667788', 'pending', '2026-05-25 12:00:00'],
+            ['Москва, Шереметьево', '2026-01-15', '2026-01-20', 'economy', 'test1@mail.ru', '79991112233', 'confirmed', '2026-01-10 12:00:00'],
+            ['СПб, Пулково', '2026-02-01', '2026-02-10', 'comfort', 'test2@mail.ru', '79992223344', 'confirmed', '2026-01-25 12:00:00'],
+            ['Москва, Казанский', '2026-03-05', '2026-03-15', 'business', 'test3@mail.ru', '79993334455', 'pending', '2026-03-01 12:00:00'],
+            ['Сочи, Аэропорт', '2026-04-10', '2026-04-20', 'premium', 'test4@mail.ru', '79994445566', 'confirmed', '2026-04-05 12:00:00'],
+            ['Москва, Домодедово', '2026-05-15', '2026-05-25', 'suv', 'test5@mail.ru', '79995556677', 'confirmed', '2026-05-10 12:00:00'],
+            ['Казань, Центр', '2026-06-01', '2026-06-10', 'economy', 'test6@mail.ru', '79996667788', 'pending', '2026-05-25 12:00:00'],
         ];
-        
+
         $stmt = $pdo->prepare("INSERT INTO bookings (location, start_date, end_date, car_class, email, phone, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
         foreach ($bookings as $b) {
             $stmt->execute($b);
@@ -99,7 +99,7 @@ try {
             ['suv', 12000, 11500, 11800, 11200, 11600],
             ['electric', 10000, 11000, 11200, 10800, 11000],
         ];
-        
+
         $stmt = $pdo->prepare("INSERT INTO market_prices (car_class, our_price, market_avg, competitor_autorent, competitor_drivenow, competitor_carpro) VALUES (?, ?, ?, ?, ?, ?)");
         foreach ($market as $m) {
             $stmt->execute($m);
@@ -113,6 +113,5 @@ try {
     echo "<p><a href='index.html'>Перейти на сайт</a> | <a href='analytics.php'>Дашборд</a></p>";
 
 } catch (PDOException $e) {
-    echo "<h2 style='color:red'>❌ Ошибка: " . $e->getMessage() . "</h2>";
+    echo "<h2 style='color:red'>❌ Ошибка: " . htmlspecialchars($e->getMessage()) . "</h2>";
 }
-?>
