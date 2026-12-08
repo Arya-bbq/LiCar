@@ -69,8 +69,12 @@ $bookingsHistory = [
 $trend = predictTrendCSV($bookingsHistory);
 
 // Открываем поток вывода
+$filename = 'licar_analytics_' . date('Y-m-d') . '.csv';
 header('Content-Type: text/csv; charset=utf-8');
-header('Content-Disposition: attachment; filename="licar_analytics_' . date('Y-m-d') . '.csv"');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+header('Expires: 0');
 
 // BOM для корректного отображения кириллицы в Excel
 echo "\xEF\xBB\xBF";
