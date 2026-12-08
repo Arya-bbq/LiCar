@@ -212,8 +212,9 @@ function seasonalAnalysis($data) {
     ];
 }
 
-$pricesByClass          = [2500, 4500, 8000, 15000, 12000, 10000];
-$bookingsByClassValues  = array_values($bookingsByClass);
+// Применяем статистические методы
+$pricesByClass         = array_column($marketData, 'our_price');
+$bookingsByClassValues = array_values($bookingsByClass);
 $correlationPriceDemand = pearsonCorrelation($pricesByClass, $bookingsByClassValues);
 
 if ($correlationPriceDemand < -0.7) {
