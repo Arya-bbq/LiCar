@@ -5,10 +5,10 @@
     --color-surface: #171717;
     --color-text: #F5F5F5;
     --color-text-muted: #A3A3A3;
-    
+
     --gradient-primary: linear-gradient(135deg, #DC2626 0%, #EF4444 100%);
     --gradient-accent: linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%);
-    
+
     --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.6);
     --shadow-red: 0 8px 20px rgba(220, 38, 38, 0.4);
     --shadow-gold: 0 8px 20px rgba(245, 158, 11, 0.4);
@@ -70,6 +70,35 @@ body {
     width: 100%;
 }
 
+/* БАННЕР РЕЗУЛЬТАТА БРОНИРОВАНИЯ */
+#bookingAlert {
+    margin-top: 80px;
+    animation: slideDown 0.4s ease-out;
+    position: relative;
+    z-index: 1040;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+#bookingAlert .alert {
+    border-radius: 12px;
+    padding: 18px 22px;
+    font-size: 15px;
+    box-shadow: var(--shadow-card);
+}
+
+#bookingAlert .alert .btn-close {
+    filter: invert(1) grayscale(1) brightness(2);
+    opacity: 0.7;
+}
+
+#bookingAlert .alert .btn-close:hover {
+    opacity: 1;
+}
+
 /* HERO СЕКЦИЯ */
 .hero {
     min-height: 90vh;
@@ -77,7 +106,7 @@ body {
     align-items: center;
     position: relative;
     padding: 140px 0 80px;
-    background: 
+    background:
         radial-gradient(circle at 20% 30%, rgba(220, 38, 38, 0.15) 0%, transparent 50%),
         radial-gradient(circle at 80% 70%, rgba(245, 158, 11, 0.1) 0%, transparent 50%);
 }
@@ -371,6 +400,9 @@ body {
     }
     .section-title {
         font-size: 32px;
+    }
+    #bookingAlert {
+        margin-top: 70px;
     }
 }
 

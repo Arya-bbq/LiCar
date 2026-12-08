@@ -5,10 +5,8 @@
  * для дальнейшей обработки в Excel/Python
  */
 
-require_once 'db.php';
-
 try {
-    require_once 'db.php';
+    require_once __DIR__ . '/db.php';
 } catch (Throwable $e) {
     error_log("CSV export DB error: " . $e->getMessage());
     header('HTTP/1.1 500 Internal Server Error');
