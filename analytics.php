@@ -1,13 +1,12 @@
 <?php
 /**
  * Дашборд аналитики LiCar
- * Включает: KPI-метрики, визуализацию данных, предиктивный прогноз цен,
- * парсинг рыночных данных конкурентов, статистический анализ
  */
 
-// Подключение к БД (с fallback на демо-данные, если БД недоступна)
+date_default_timezone_set('Europe/Moscow');
+
 try {
-    require_once 'php/db.php';
+    require_once __DIR__ . '/php/db.php';
     $dbAvailable = true;
 } catch (Throwable $e) {
     $dbAvailable = false;
@@ -15,7 +14,7 @@ try {
 }
 
 // ============================================================
-// БЛОК 1: ДАННЫЕ (из БД или демо)
+// БЛОК 1: ДАННЫЕ
 // ============================================================
 $bookingsHistory = [
     'Янв' => 45, 'Фев' => 52, 'Мар' => 68, 'Апр' => 74,
@@ -40,10 +39,10 @@ if ($dbAvailable) {
     try {
         $count = $pdo->query("SELECT COUNT(*) FROM bookings")->fetchColumn();
         if ($count > 0) {
-            // ✅ Учитываем длительность аренды (дни) при подсчёте выручки
-            $sqlByMonth = "SELECT strftime('%m', created_at) as month_num, COUNT(*) as cnt,
+            // substr вместо strftime (strftime deprecated в PHP 8.1+)
+            $sqlByMonth = "SELECT substr(created_at, 6, 2) as month_num, COUNT(*) as cnt,
                 SUM(
-                    MAX(1, COALESCE(CAST(julianday(end_date) - julianday(start_date) AS INTEGER), 1)) *
+                    MAX(1, CAST(julianday(end_date) - julianday(start_date) AS INTEGER)) *
                     CASE car_class
                         WHEN 'economy'  THEN 2500
                         WHEN 'comfort'  THEN 4500
@@ -65,10 +64,9 @@ if ($dbAvailable) {
                     '09'=>'Сен','10'=>'Окт','11'=>'Ноя','12'=>'Дек'
                 ];
 
-                // ✅ Дополняем отсутствующие месяцы нулями, чтобы графики были корректны
                 $newBookings = [];
                 $newRevenue  = [];
-                foreach ($monthNames as $num => $name) {
+                foreach ($monthNames as $name) {
                     $newBookings[$name] = 0;
                     $newRevenue[$name]  = 0;
                 }
@@ -85,7 +83,6 @@ if ($dbAvailable) {
             }
         }
     } catch (Exception $e) {
-        // Оставляем демо-данные
         error_log("Analytics query error: " . $e->getMessage());
     }
 }
@@ -94,36 +91,26 @@ if ($dbAvailable) {
 // БЛОК 2: ПАРСЕР РЫНОЧНЫХ ДАННЫХ
 // ============================================================
 $marketData = [
-    ['class' => 'Эконом', 'our_price' => 2500, 'market_avg' => 2800, 'competitors' => ['AutoRent' => 2700, 'DriveNow' => 2900, 'CarPro' => 2600]],
-    ['class' => 'Комфорт', 'our_price' => 4500, 'market_avg' => 4200, 'competitors' => ['AutoRent' => 4300, 'DriveNow' => 4100, 'CarPro' => 4400]],
-    ['class' => 'Бизнес', 'our_price' => 8000, 'market_avg' => 8500, 'competitors' => ['AutoRent' => 8700, 'DriveNow' => 8200, 'CarPro' => 8600]],
-    ['class' => 'Премиум', 'our_price' => 15000, 'market_avg' => 16200, 'competitors' => ['AutoRent' => 16500, 'DriveNow' => 15800, 'CarPro' => 16300]],
+    ['class' => 'Эконом',      'our_price' => 2500,  'market_avg' => 2800,  'competitors' => ['AutoRent' => 2700,  'DriveNow' => 2900,  'CarPro' => 2600]],
+    ['class' => 'Комфорт',     'our_price' => 4500,  'market_avg' => 4200,  'competitors' => ['AutoRent' => 4300,  'DriveNow' => 4100,  'CarPro' => 4400]],
+    ['class' => 'Бизнес',      'our_price' => 8000,  'market_avg' => 8500,  'competitors' => ['AutoRent' => 8700,  'DriveNow' => 8200,  'CarPro' => 8600]],
+    ['class' => 'Премиум',     'our_price' => 15000, 'market_avg' => 16200, 'competitors' => ['AutoRent' => 16500, 'DriveNow' => 15800, 'CarPro' => 16300]],
     ['class' => 'Внедорожник', 'our_price' => 12000, 'market_avg' => 11500, 'competitors' => ['AutoRent' => 11800, 'DriveNow' => 11200, 'CarPro' => 11600]],
-    ['class' => 'Электро', 'our_price' => 10000, 'market_avg' => 11000, 'competitors' => ['AutoRent' => 11200, 'DriveNow' => 10800, 'CarPro' => 11000]]
+    ['class' => 'Электро',     'our_price' => 10000, 'market_avg' => 11000, 'competitors' => ['AutoRent' => 11200, 'DriveNow' => 10800, 'CarPro' => 11000]]
 ];
 
 // ============================================================
-// БЛОК 3: ПРЕДИКТИВНЫЙ АЛГОРИТМ ПРОГНОЗА ЦЕН
+// БЛОК 3: ПРЕДИКТИВНЫЙ АЛГОРИТМ
 // ============================================================
-
-/**
- * Прогноз тренда методом скользящего среднего.
- * ✅ Защита от деления на ноль и от недостатка данных (< 6 месяцев).
- */
 function predictTrend($history) {
     $values = array_values($history);
-    if (count($values) < 6) {
-        return 0.0; // недостаточно данных для прогноза
-    }
-    $recent   = array_slice($values, -3);
-    $previous = array_slice($values, -6, 3);
+    if (count($values) < 6) return 0.0;
+    $recent      = array_slice($values, -3);
+    $previous    = array_slice($values, -6, 3);
     $recentAvg   = array_sum($recent) / 3;
     $previousAvg = array_sum($previous) / 3;
-    if ($previousAvg == 0) {
-        return 0.0;
-    }
-    $trend = (($recentAvg - $previousAvg) / $previousAvg) * 100;
-    return round($trend, 1);
+    if ($previousAvg == 0) return 0.0;
+    return round((($recentAvg - $previousAvg) / $previousAvg) * 100, 1);
 }
 
 function predictPrice($currentPrice, $trend) {
@@ -137,7 +124,6 @@ foreach ($marketData as $item) {
     $predictedPrices[$item['class']] = predictPrice($item['our_price'], $trend);
 }
 
-// KPI-метрики
 $totalBookings = array_sum($bookingsHistory);
 $totalRevenue  = array_sum($revenueHistory) * 1000;
 $avgCheck      = $totalBookings > 0 ? round($totalRevenue / $totalBookings) : 0;
@@ -148,20 +134,14 @@ $trendLabel     = $trend > 0 ? 'Рост' : ($trend < 0 ? 'Снижение' : '
 $trendColor     = $trend > 0 ? '#22c55e' : ($trend < 0 ? '#ef4444' : '#f59e0b');
 
 // ============================================================
-// БЛОК 4: СТАТИСТИЧЕСКИЙ АНАЛИЗ ДАННЫХ
+// БЛОК 4: СТАТИСТИЧЕСКИЙ АНАЛИЗ
 // ============================================================
-
-/**
- * Коэффициент корреляции Пирсона
- */
 function pearsonCorrelation($x, $y) {
     $n = count($x);
     if ($n === 0 || $n !== count($y)) return 0;
     $sumX = array_sum($x);
     $sumY = array_sum($y);
-    $sumXY = 0;
-    $sumX2 = 0;
-    $sumY2 = 0;
+    $sumXY = 0; $sumX2 = 0; $sumY2 = 0;
     for ($i = 0; $i < $n; $i++) {
         $sumXY += $x[$i] * $y[$i];
         $sumX2 += $x[$i] ** 2;
@@ -172,9 +152,6 @@ function pearsonCorrelation($x, $y) {
     return $denominator == 0 ? 0 : round($numerator / $denominator, 3);
 }
 
-/**
- * Дескриптивная статистика
- */
 function calculateStatistics($data) {
     $n = count($data);
     if ($n === 0) return null;
@@ -196,93 +173,47 @@ function calculateStatistics($data) {
     ];
 }
 
-/**
- * Обнаружение аномалий методом Z-score.
- * ✅ Защита от деления на ноль при σ = 0.
- */
 function detectAnomalies($data, $threshold = 1.5) {
     $stats = calculateStatistics($data);
     if ($stats === null || $stats['std_dev'] == 0) {
         $normal = [];
         foreach ($data as $label => $value) {
-            $normal[] = [
-                'label'      => $label,
-                'value'      => $value,
-                'z_score'    => 0,
-                'is_anomaly' => false
-            ];
+            $normal[] = ['label' => $label, 'value' => $value, 'z_score' => 0, 'is_anomaly' => false];
         }
-        return [
-            'anomalies' => [],
-            'normal'    => $normal,
-            'threshold' => $threshold,
-            'stats'     => $stats
-        ];
+        return ['anomalies' => [], 'normal' => $normal, 'threshold' => $threshold, 'stats' => $stats];
     }
     $anomalies = [];
     $normal    = [];
     foreach ($data as $label => $value) {
         $zScore = abs(($value - $stats['mean']) / $stats['std_dev']);
-        $item = [
-            'label'      => $label,
-            'value'      => $value,
-            'z_score'    => round($zScore, 2),
-            'is_anomaly' => $zScore > $threshold
-        ];
-        if ($zScore > $threshold) {
-            $anomalies[] = $item;
-        } else {
-            $normal[] = $item;
-        }
+        $item = ['label' => $label, 'value' => $value, 'z_score' => round($zScore, 2), 'is_anomaly' => $zScore > $threshold];
+        if ($zScore > $threshold) $anomalies[] = $item;
+        else                      $normal[]    = $item;
     }
-    return [
-        'anomalies' => $anomalies,
-        'normal'    => $normal,
-        'threshold' => $threshold,
-        'stats'     => $stats
-    ];
+    return ['anomalies' => $anomalies, 'normal' => $normal, 'threshold' => $threshold, 'stats' => $stats];
 }
 
-/**
- * Сезонный анализ
- */
 function seasonalAnalysis($data) {
     $stats = calculateStatistics(array_values($data));
     if ($stats === null) {
-        return [
-            'peaks'  => [], 'lows' => [], 'normal' => [],
-            'thresholds' => ['peak' => 0, 'low' => 0, 'mean' => 0]
-        ];
+        return ['peaks' => [], 'lows' => [], 'normal' => [], 'thresholds' => ['peak' => 0, 'low' => 0, 'mean' => 0]];
     }
     $peakThreshold = $stats['mean'] + $stats['std_dev'];
     $lowThreshold  = $stats['mean'] - $stats['std_dev'];
-    $peaks  = [];
-    $lows   = [];
-    $normal = [];
+    $peaks = []; $lows = []; $normal = [];
     foreach ($data as $month => $value) {
-        if ($value > $peakThreshold) {
-            $peaks[$month] = $value;
-        } elseif ($value < $lowThreshold) {
-            $lows[$month] = $value;
-        } else {
-            $normal[$month] = $value;
-        }
+        if ($value > $peakThreshold)      $peaks[$month]  = $value;
+        elseif ($value < $lowThreshold)   $lows[$month]   = $value;
+        else                              $normal[$month] = $value;
     }
     return [
-        'peaks'  => $peaks,
-        'lows'   => $lows,
-        'normal' => $normal,
-        'thresholds' => [
-            'peak' => round($peakThreshold, 2),
-            'low'  => round($lowThreshold, 2),
-            'mean' => $stats['mean']
-        ]
+        'peaks'  => $peaks, 'lows' => $lows, 'normal' => $normal,
+        'thresholds' => ['peak' => round($peakThreshold, 2), 'low' => round($lowThreshold, 2), 'mean' => $stats['mean']]
     ];
 }
 
-// Применяем статистические методы
-$pricesByClass         = [2500, 4500, 8000, 15000, 12000, 10000];
-$bookingsByClassValues = array_values($bookingsByClass);
+$pricesByClass          = [2500, 4500, 8000, 15000, 12000, 10000];
+$bookingsByClassValues  = array_values($bookingsByClass);
 $correlationPriceDemand = pearsonCorrelation($pricesByClass, $bookingsByClassValues);
 
 if ($correlationPriceDemand < -0.7) {
@@ -322,7 +253,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
 </head>
 <body>
 
-    <!-- ШАПКА -->
     <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
         <div class="container">
             <a class="navbar-brand logo" href="index.html">LiCar</a>
@@ -334,7 +264,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
         </div>
     </nav>
 
-    <!-- ЗАГОЛОВОК -->
     <section class="analytics-header">
         <div class="container">
             <h1 class="hero-title" style="font-size: 48px;">
@@ -350,7 +279,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
         </div>
     </section>
 
-    <!-- KPI КАРТОЧКИ -->
     <section class="py-5">
         <div class="container">
             <div class="row g-4 mb-5">
@@ -398,7 +326,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                 </div>
             </div>
 
-            <!-- ПРЕДИКТИВНЫЙ БЛОК -->
             <div class="prediction-block">
                 <h2 class="prediction-title">
                     <i class="bi bi-cpu"></i> Предиктивный прогноз цен
@@ -430,7 +357,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                 </div>
             </div>
 
-            <!-- СТАТИСТИЧЕСКИЙ АНАЛИЗ -->
             <div class="chart-card mt-4">
                 <h3 class="chart-title">
                     <i class="bi bi-bar-chart-line"></i> Статистический анализ данных
@@ -461,7 +387,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                             </div>
                             <div style="font-size: 12px; color: var(--color-text-muted);">
                                 <strong>Метод:</strong> Коэффициент корреляции Пирсона<br>
-                                <strong>Формула:</strong> r = (n·Σxy - Σx·Σy) / √((n·Σx² - (Σx)²)·(n·Σy² - (Σy)²))<br>
                                 <strong>Диапазон:</strong> -1 (полная отрицательная) до +1 (полная положительная)
                             </div>
                         </div>
@@ -511,12 +436,11 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                             <p style="font-size: 13px; color: var(--color-text-muted); margin-bottom: 15px;">
                                 Порог Z-score: <strong><?= $anomaliesResult['threshold'] ?></strong>.
                                 Значения с |Z| > порога считаются статистически аномальными.
-                                Формула: Z = (x - μ) / σ
                             </p>
 
                             <?php if (empty($anomaliesResult['anomalies'])): ?>
                                 <div style="padding: 15px; background: rgba(34, 197, 94, 0.1); border-radius: 10px; color: #22c55e;">
-                                    <i class="bi bi-check-circle"></i> Аномалий не обнаружено — все месяцы в пределах нормы
+                                    <i class="bi bi-check-circle"></i> Аномалий не обнаружено
                                 </div>
                             <?php else: ?>
                                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -530,11 +454,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                                     <?php endforeach; ?>
                                 </div>
                             <?php endif; ?>
-
-                            <div style="margin-top: 15px; font-size: 12px; color: var(--color-text-muted);">
-                                <strong>Метод:</strong> Z-score (стандартная оценка)<br>
-                                <strong>Применение:</strong> Выявление выбросов во временных рядах для дальнейшего расследования
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -545,11 +464,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                             <h4 class="stat-title">
                                 <i class="bi bi-calendar-event"></i> Сезонный анализ бронирований
                             </h4>
-                            <p style="font-size: 13px; color: var(--color-text-muted); margin-bottom: 15px;">
-                                Порог пика: среднее + стд. отклонение (<?= $seasonalResult['thresholds']['peak'] ?>)<br>
-                                Порог спада: среднее - стд. отклонение (<?= $seasonalResult['thresholds']['low'] ?>)
-                            </p>
-
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <div class="season-peak">
@@ -561,13 +475,12 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                                         <?php else: ?>
                                             <?php foreach ($seasonalResult['peaks'] as $month => $value): ?>
                                                 <div style="font-size: 13px; margin-bottom: 4px;">
-                                                    <strong><?= htmlspecialchars($month, ENT_QUOTES, 'UTF-8') ?>:</strong> <?= $value ?> бронирований
+                                                    <strong><?= htmlspecialchars($month, ENT_QUOTES, 'UTF-8') ?>:</strong> <?= $value ?>
                                                 </div>
                                             <?php endforeach; ?>
                                         <?php endif; ?>
                                     </div>
                                 </div>
-
                                 <div class="col-md-4">
                                     <div class="season-normal">
                                         <div style="font-size: 12px; color: var(--color-text-muted); font-weight: 700; margin-bottom: 8px;">
@@ -580,7 +493,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                                         <?php endforeach; ?>
                                     </div>
                                 </div>
-
                                 <div class="col-md-4">
                                     <div class="season-low">
                                         <div style="font-size: 12px; color: #ef4444; font-weight: 700; margin-bottom: 8px;">
@@ -591,24 +503,18 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                                         <?php else: ?>
                                             <?php foreach ($seasonalResult['lows'] as $month => $value): ?>
                                                 <div style="font-size: 13px; margin-bottom: 4px;">
-                                                    <strong><?= htmlspecialchars($month, ENT_QUOTES, 'UTF-8') ?>:</strong> <?= $value ?> бронирований
+                                                    <strong><?= htmlspecialchars($month, ENT_QUOTES, 'UTF-8') ?>:</strong> <?= $value ?>
                                                 </div>
                                             <?php endforeach; ?>
                                         <?php endif; ?>
                                     </div>
                                 </div>
                             </div>
-
-                            <div style="margin-top: 15px; font-size: 12px; color: var(--color-text-muted);">
-                                <strong>Метод:</strong> Сезонная декомпозиция на основе стандартного отклонения<br>
-                                <strong>Применение:</strong> Планирование маркетинговых активностей и управления автопарком
-                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ГРАФИКИ -->
             <div class="row g-4 mt-2">
                 <div class="col-lg-8">
                     <div class="chart-card">
@@ -657,14 +563,10 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                 </div>
             </div>
 
-            <!-- ТАБЛИЦА ПАРСЕРА -->
             <div class="chart-card mt-4">
                 <h3 class="chart-title">
                     <i class="bi bi-database"></i> Данные парсера рынка (конкуренты)
                 </h3>
-                <p style="color: var(--color-text-muted); font-size: 14px; margin-bottom: 20px;">
-                    Данные получены путём парсинга API агрегаторов цен. Обновление: ежедневно в 03:00.
-                </p>
                 <div class="table-responsive">
                     <table class="table" style="color: var(--color-text);">
                         <thead>
@@ -705,7 +607,6 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
         </div>
     </section>
 
-    <!-- ФУТЕР -->
     <footer class="footer">
         <div class="container">
             <div class="copyright">
@@ -714,48 +615,29 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
         </div>
     </footer>
 
-    <!-- СКРИПТЫ ГРАФИКОВ -->
     <script>
         Chart.defaults.color = '#A3A3A3';
         Chart.defaults.borderColor = 'rgba(245, 245, 245, 0.08)';
         Chart.defaults.font.family = "'Science Gothic', sans-serif";
 
-        const months         = <?= json_encode(array_keys($bookingsHistory)) ?>;
-        const bookingsData   = <?= json_encode(array_values($bookingsHistory)) ?>;
-        const revenueData    = <?= json_encode(array_values($revenueHistory)) ?>;
-        const classLabels    = <?= json_encode(array_keys($bookingsByClass)) ?>;
-        const classData      = <?= json_encode(array_values($bookingsByClass)) ?>;
-        const marketClasses  = <?= json_encode(array_column($marketData, 'class')) ?>;
-        const ourPrices      = <?= json_encode(array_column($marketData, 'our_price')) ?>;
-        const marketPrices   = <?= json_encode(array_column($marketData, 'market_avg')) ?>;
+        const months          = <?= json_encode(array_keys($bookingsHistory)) ?>;
+        const bookingsData    = <?= json_encode(array_values($bookingsHistory)) ?>;
+        const revenueData     = <?= json_encode(array_values($revenueHistory)) ?>;
+        const classLabels     = <?= json_encode(array_keys($bookingsByClass)) ?>;
+        const classData       = <?= json_encode(array_values($bookingsByClass)) ?>;
+        const marketClasses   = <?= json_encode(array_column($marketData, 'class')) ?>;
+        const ourPrices       = <?= json_encode(array_column($marketData, 'our_price')) ?>;
+        const marketPrices    = <?= json_encode(array_column($marketData, 'market_avg')) ?>;
         const predictedPrices = <?= json_encode(array_values($predictedPrices)) ?>;
 
-        // График 1: Динамика бронирований и дохода
+        // График 1
         new Chart(document.getElementById('bookingsChart'), {
             type: 'line',
             data: {
                 labels: months,
                 datasets: [
-                    {
-                        label: 'Бронирования',
-                        data: bookingsData,
-                        borderColor: '#DC2626',
-                        backgroundColor: 'rgba(220, 38, 38, 0.1)',
-                        borderWidth: 3,
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y'
-                    },
-                    {
-                        label: 'Доход (тыс. ₽)',
-                        data: revenueData,
-                        borderColor: '#F59E0B',
-                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                        borderWidth: 3,
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y1'
-                    }
+                    { label: 'Бронирования', data: bookingsData, borderColor: '#DC2626', backgroundColor: 'rgba(220, 38, 38, 0.1)', borderWidth: 3, tension: 0.4, fill: true, yAxisID: 'y' },
+                    { label: 'Доход (тыс. ₽)', data: revenueData, borderColor: '#F59E0B', backgroundColor: 'rgba(245, 158, 11, 0.1)', borderWidth: 3, tension: 0.4, fill: true, yAxisID: 'y1' }
                 ]
             },
             options: {
@@ -768,21 +650,17 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
             }
         });
 
-        // График 2: Распределение по классам
+        // График 2
         new Chart(document.getElementById('classChart'), {
             type: 'doughnut',
             data: {
                 labels: classLabels,
-                datasets: [{
-                    data: classData,
-                    backgroundColor: ['#DC2626', '#F59E0B', '#EF4444', '#FBBF24', '#991B1B', '#D97706'],
-                    borderWidth: 0
-                }]
+                datasets: [{ data: classData, backgroundColor: ['#DC2626', '#F59E0B', '#EF4444', '#FBBF24', '#991B1B', '#D97706'], borderWidth: 0 }]
             },
             options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
         });
 
-        // График 3: Сравнение цен с прогнозом
+        // График 3
         new Chart(document.getElementById('priceChart'), {
             type: 'bar',
             data: {
@@ -800,10 +678,10 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
             }
         });
 
-        // График 4: Корреляция цена vs спрос (scatter)
-        const classLabelsForCorr = ['Эконом', 'Комфорт', 'Бизнес', 'Премиум', 'Внедорожник', 'Электро'];
-        const pricesForCorr      = [2500, 4500, 8000, 15000, 12000, 10000];
-        const bookingsForCorr    = [35, 28, 18, 12, 15, 10];
+        // График 4: корреляция (данные из PHP, не захардкожены)
+        const classLabelsForCorr = <?= json_encode(array_column($marketData, 'class')) ?>;
+        const pricesForCorr      = <?= json_encode(array_column($marketData, 'our_price')) ?>;
+        const bookingsForCorr    = <?= json_encode(array_values($bookingsByClass)) ?>;
         const scatterData = pricesForCorr.map((price, i) => ({ x: price, y: bookingsForCorr[i], label: classLabelsForCorr[i] }));
 
         new Chart(document.getElementById('correlationChart'), {
@@ -824,8 +702,8 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
                     tooltip: {
                         callbacks: {
                             label: function (context) {
-                                const point = context.raw;
-                                return `${point.label}: ${point.x}₽ / ${point.y} бронирований`;
+                                const p = context.raw;
+                                return `${p.label}: ${p.x}₽ / ${p.y} бронирований`;
                             }
                         }
                     }
@@ -837,7 +715,7 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
             }
         });
 
-        // График 5: Обнаружение аномалий
+        // График 5: аномалии
         const anomalyLabels = <?= json_encode(array_keys($bookingsHistory)) ?>;
         const anomalyValues = <?= json_encode(array_values($bookingsHistory)) ?>;
         const anomalyMean   = <?= $anomaliesResult['stats']['mean'] ?? 0 ?>;
@@ -854,12 +732,7 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
             type: 'bar',
             data: {
                 labels: anomalyLabels,
-                datasets: [{
-                    label: 'Бронирования',
-                    data: anomalyValues,
-                    backgroundColor: anomalyColors,
-                    borderRadius: 6
-                }]
+                datasets: [{ label: 'Бронирования', data: anomalyValues, backgroundColor: anomalyColors, borderRadius: 6 }]
             },
             options: {
                 responsive: true,
@@ -868,7 +741,7 @@ $seasonalResult  = seasonalAnalysis($bookingsHistory);
             }
         });
 
-        // График 6: Сезонный анализ
+        // График 6: сезонность
         const seasonalLabels = <?= json_encode(array_keys($bookingsHistory)) ?>;
         const seasonalValues = <?= json_encode(array_values($bookingsHistory)) ?>;
         const peakLine = Array(seasonalLabels.length).fill(<?= $seasonalResult['thresholds']['peak'] ?>);
