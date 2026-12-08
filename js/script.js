@@ -28,11 +28,11 @@ document.querySelectorAll('.car-card, .feature-card').forEach(card => {
     observer.observe(card);
 });
 
-// ✅ Локальная дата, а не UTC
+// ✅ Надёжное получение локальной даты в формате YYYY-MM-DD
 function getLocalDateString() {
     const d = new Date();
-    // en-CA даёт формат YYYY-MM-DD
-    return d.toLocaleDateString('en-CA');
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 const today = getLocalDateString();
@@ -58,28 +58,40 @@ if (startDateInput && endDateInput) {
     const content = document.getElementById('bookingAlertContent');
     if (!box || !content) return;
 
+    let hasMessage = false;
+
     if (params.get('booking') === 'success') {
         const id = params.get('id') || '';
-        content.className = 'alert alert-success';
-        content.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i>
+        content.className = 'alert alert-success alert-dismissible fade show';
+        content.innerHTML = `
+            <i class="bi bi-check-circle-fill me-2"></i>
             Бронирование оформлено! Номер заявки: <strong>#${id}</strong>.
-            Мы свяжемся с вами в течение 5 минут.`;
-        box.style.display = 'block';
+            Мы свяжемся с вами в течение 5 минут.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>`;
+        hasMessage = true;
     } else if (params.get('booking') === 'error') {
-        content.className = 'alert alert-danger';
-        content.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>
-            Не удалось сохранить бронирование. Попробуйте позже или свяжитесь с нами.`;
-        box.style.display = 'block';
+        content.className = 'alert alert-danger alert-dismissible fade show';
+        content.innerHTML = `
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            Не удалось сохранить бронирование. Попробуйте позже или свяжитесь с нами.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>`;
+        hasMessage = true;
     } else if (params.get('errors')) {
-        const errs = params.get('errors').split('|');
-        content.className = 'alert alert-warning';
-        content.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>
-            <strong>Проверьте форму:</strong><br>${errs.map(e => '• ' + e).join('<br>')}`;
-        box.style.display = 'block';
+        const errs = params.get('errors').split('|').filter(Boolean);
+        content.className = 'alert alert-warning alert-dismissible fade show';
+        content.innerHTML = `
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>Проверьте форму:</strong><br>
+            ${errs.map(e => '• ' + e).join('<br>')}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>`;
+        hasMessage = true;
     }
 
-    if (box.style.display === 'block') {
-        // Убираем параметры из URL, чтобы при перезагрузке не дублировалось
-        window.history.replaceState({}, '', window.location.pathname + '#booking');
+    if (hasMessage) {
+        box.style.display = 'block';
+        // Прокручиваем к баннеру, чтобы пользователь его точно увидел
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // Убираем параметры из URL, чтобы при перезагрузке сообщение не дублировалось
+        window.history.replaceState({}, '', window.location.pathname);
     }
 })();
