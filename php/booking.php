@@ -3,10 +3,13 @@
  * Обработчик формы бронирования
  */
 
+date_default_timezone_set('Europe/Moscow');
+
 try {
-    require_once 'db.php';
+    require_once __DIR__ . '/db.php';
 } catch (Throwable $e) {
-    header('Location: ../index.html?booking=error');
+    error_log("Booking DB error: " . $e->getMessage());
+    header('Location: ../index.html?booking=error#bookingAlert');
     exit;
 }
 
@@ -20,7 +23,6 @@ $startDate = trim($_POST['startDate'] ?? '');
 $endDate   = trim($_POST['endDate'] ?? '');
 $carClass  = trim($_POST['carClass'] ?? '');
 $email     = filter_var(trim($_POST['email'] ?? ''), FILTER_SANITIZE_EMAIL);
-// ✅ Только цифры — иначе +7 (...) не пройдёт проверку strlen(11)
 $phone     = preg_replace('/\D/', '', $_POST['phone'] ?? '');
 
 $errors = [];
@@ -31,7 +33,6 @@ if (empty($location) || mb_strlen($location) < 3) {
 if (empty($startDate) || empty($endDate)) {
     $errors[] = 'Укажите обе даты';
 }
-// ✅ Проверка, что даты вообще валидные
 if ($startDate && !strtotime($startDate)) {
     $errors[] = 'Некорректная дата начала';
 }
@@ -44,7 +45,7 @@ if (strtotime($startDate) && strtotime($endDate) && strtotime($endDate) <= strto
 if (strtotime($startDate) && strtotime($startDate) < strtotime('today')) {
     $errors[] = 'Дата начала не может быть в прошлом';
 }
-// ✅ Добавлен electric
+
 $allowedClasses = ['economy', 'comfort', 'business', 'premium', 'suv', 'electric'];
 if (!in_array($carClass, $allowedClasses, true)) {
     $errors[] = 'Недопустимый класс автомобиля';
@@ -57,9 +58,8 @@ if (strlen($phone) !== 11 || $phone[0] !== '7') {
 }
 
 if (!empty($errors)) {
-    // ✅ query перед hash, а не после
     $query = http_build_query(['errors' => implode('|', $errors)]);
-    header('Location: ../index.html?' . $query . '#booking');
+    header('Location: ../index.html?' . $query . '#bookingAlert');
     exit;
 }
 
@@ -77,10 +77,10 @@ try {
     ]);
 
     $bookingId = $pdo->lastInsertId();
-    header('Location: ../index.html?booking=success&id=' . $bookingId . '#booking');
+    header('Location: ../index.html?booking=success&id=' . $bookingId . '#bookingAlert');
     exit;
 } catch (PDOException $e) {
     error_log("Booking error: " . $e->getMessage());
-    header('Location: ../index.html?booking=error#booking');
+    header('Location: ../index.html?booking=error#bookingAlert');
     exit;
 }
